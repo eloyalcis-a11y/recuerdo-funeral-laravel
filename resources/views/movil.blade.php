@@ -4,7 +4,66 @@
 @section('body_class', 'theme-alabaster')
 
 @section('content')
-<main class="hub-wrapper">
+<!-- 1. ONBOARDING CAROUSEL -->
+<section id="onboardingScreen" class="onboarding-screen">
+  <div class="font-editorial fst-italic fs-3" style="color: var(--jgl-gold);">
+    {{ $memorial->brand_name }}
+  </div>
+
+  <div class="onboarding-slider-wrap">
+    <div class="onboarding-track" id="sliderTrack">
+      <div class="onboarding-slide">
+        <div class="onboarding-icon"><i class="bi bi-heart"></i></div>
+        <h2 class="font-display fw-normal" style="color: var(--jgl-gold); font-size: clamp(24px, 5vw, 32px);">
+          Sentimos mucho la pérdida de {{ $memorial->short_name ?: $memorial->full_name }}.
+        </h2>
+        <p class="small mx-auto mb-1" style="color: var(--jgl-silver); max-width: 380px; line-height: 1.65;">
+          Queremos ayudarte a que su recuerdo esté muy presente en este momento, de un modo muy especial.
+        </p>
+        <button type="button" class="btn btn-link text-decoration-none fw-bold small text-uppercase" style="color: var(--jgl-gold); letter-spacing: 0.08em;" onclick="goToSlide(1)">
+          Desliza <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+      </div>
+
+      <div class="onboarding-slide">
+        <div class="onboarding-icon"><i class="bi bi-images"></i></div>
+        <h2 class="font-display fw-normal" style="color: var(--jgl-gold); font-size: clamp(24px, 5vw, 32px);">
+          Al recordar, revivimos.
+        </h2>
+        <p class="small mx-auto mb-1" style="color: var(--jgl-silver); max-width: 380px; line-height: 1.65;">
+          Las fotografías y mensajes nos permiten viajar a los momentos vividos y mantener vivo su legado junto a quienes lo amaron.
+        </p>
+        <button type="button" class="btn btn-link text-decoration-none fw-bold small text-uppercase" style="color: var(--jgl-gold); letter-spacing: 0.08em;" onclick="goToSlide(2)">
+          Desliza <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+      </div>
+
+      <div class="onboarding-slide">
+        <div class="onboarding-icon"><i class="bi bi-cloud-arrow-up"></i></div>
+        <h2 class="font-display fw-normal" style="color: var(--jgl-gold); font-size: clamp(24px, 5vw, 32px);">
+          Comparte su recuerdo.
+        </h2>
+        <p class="small mx-auto mb-2" style="color: var(--jgl-silver); max-width: 380px; line-height: 1.65;">
+          Sube fotografías desde tu celular o escribe una condolencia para que aparezcan en la pantalla de recepción.
+        </p>
+        <button type="button" class="btn btn-jgl-gold rounded-pill px-4 py-2 text-uppercase" style="letter-spacing: 0.08em;" onclick="enterHub()">
+          Comenzar
+        </button>
+      </div>
+    </div>
+
+    <div class="onboarding-dots">
+      <span class="onboarding-dot active" onclick="goToSlide(0)"></span>
+      <span class="onboarding-dot" onclick="goToSlide(1)"></span>
+      <span class="onboarding-dot" onclick="goToSlide(2)"></span>
+    </div>
+  </div>
+
+  <div class="small" style="color: var(--jgl-silver); opacity: 0.75;">{{ $memorial->funeral_home_name }}</div>
+</section>
+
+<!-- 2. MEMORIAL HUB -->
+<main id="hubScreen" class="hub-wrapper d-none">
   <x-toast-alert />
 
   <div class="position-relative overflow-hidden pb-3">
@@ -13,9 +72,9 @@
 
     <div class="position-relative" style="z-index: 2;">
       <div class="d-flex justify-content-between align-items-center px-3 pt-3 pb-1">
-        <a href="{{ route('portal') }}" class="btn btn-sm btn-link text-dark text-decoration-none">
+        <button type="button" class="btn btn-sm btn-link text-dark text-decoration-none" onclick="showOnboarding()" title="Volver">
           <i class="bi bi-arrow-left fs-5"></i>
-        </a>
+        </button>
         <div class="text-center">
           <i class="bi bi-fire d-block" style="color: var(--jgl-gold);"></i>
           <span class="font-editorial text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.14em; color: var(--jgl-navy);">
@@ -199,6 +258,27 @@
 
 @push('scripts')
 <script>
+  function goToSlide(idx) {
+    document.getElementById('sliderTrack').style.transform = `translateX(-${idx * 100}%)`;
+    document.querySelectorAll('.onboarding-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+  }
+
+  function enterHub() {
+    sessionStorage.setItem('onboarded_{{ $memorial->slug }}', '1');
+    document.getElementById('onboardingScreen').classList.add('d-none');
+    document.getElementById('hubScreen').classList.remove('d-none');
+  }
+
+  function showOnboarding() {
+    document.getElementById('hubScreen').classList.add('d-none');
+    document.getElementById('onboardingScreen').classList.remove('d-none');
+    goToSlide(0);
+  }
+
+  if (sessionStorage.getItem('onboarded_{{ $memorial->slug }}') === '1' || @json(session('toast') !== null)) {
+    enterHub();
+  }
+
   if (!sessionStorage.getItem('visited_{{ $memorial->slug }}')) {
     sessionStorage.setItem('visited_{{ $memorial->slug }}', '1');
     fetch('{{ route('memorial.visit', ['memorial' => $memorial->slug]) }}', {

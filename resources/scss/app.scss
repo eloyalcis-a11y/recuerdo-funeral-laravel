@@ -407,7 +407,74 @@ $border-radius-sm: 0.5rem;
 }
 .floating-controls:hover { opacity: 1; }
 
-/* ================= MOBILE QR HUB ================= */
+/* ================= MOBILE QR ONBOARDING & HUB ================= */
+.onboarding-screen {
+  background: radial-gradient(circle at top, #1A2E8A 0%, var(--jgl-navy) 35%, var(--jgl-midnight) 90%);
+  color: #ffffff;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2rem 1.25rem 1.75rem;
+  text-align: center;
+}
+
+.onboarding-slider-wrap {
+  width: 100%;
+  max-width: 520px;
+  overflow: hidden;
+  margin: auto 0;
+}
+
+.onboarding-track {
+  display: flex;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.onboarding-slide {
+  min-width: 100%;
+  padding: 1.5rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.onboarding-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(247, 190, 0, 0.14);
+  border: 1px solid rgba(247, 190, 0, 0.4);
+  color: var(--jgl-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.85rem;
+}
+
+.onboarding-dots {
+  display: flex;
+  gap: 0.65rem;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.onboarding-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.onboarding-dot.active {
+  background: var(--jgl-gold);
+  transform: scale(1.25);
+}
+
 .hub-wrapper {
   max-width: 668px;
   margin: 0 auto;
