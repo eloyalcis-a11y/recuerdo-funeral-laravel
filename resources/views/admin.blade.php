@@ -1,67 +1,21 @@
 @extends('layouts.app')
 
 @section('title', 'Panel de Administración — Recuerdo Eterno')
-
-@push('styles')
-<style>
-  body {
-    font-family: 'Montserrat', sans-serif;
-    background: radial-gradient(circle at top right, var(--jgl-navy) 0%, var(--jgl-midnight) 65%);
-    color: var(--jgl-cream);
-    min-height: 100vh;
-  }
-  .panel-card {
-    background: rgba(15, 30, 106, 0.72);
-    border: 1px solid var(--jgl-border);
-    border-radius: 1rem;
-  }
-  .form-label {
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--jgl-silver);
-  }
-  .form-control, .form-select {
-    background: rgba(7, 12, 34, 0.75);
-    border-color: var(--jgl-border);
-    color: #ffffff;
-    font-size: 0.9rem;
-  }
-  .form-control:focus, .form-select:focus {
-    background: rgba(7, 12, 34, 0.95);
-    border-color: var(--jgl-gold);
-    color: #ffffff;
-    box-shadow: 0 0 0 0.2rem rgba(247, 190, 0, 0.2);
-  }
-  .btn-jgl-gold { background: var(--jgl-gold); color: var(--jgl-navy); font-weight: 700; border: none; }
-  .btn-jgl-gold:hover { background: var(--jgl-gold-hover); color: var(--jgl-navy); }
-  .btn-jgl-outline { border: 1px solid var(--jgl-border); color: var(--jgl-gold); font-weight: 600; }
-  .btn-jgl-outline:hover { background: rgba(247, 190, 0, 0.12); border-color: var(--jgl-gold); color: var(--jgl-gold); }
-  .mod-item { background: rgba(7, 12, 34, 0.65); border: 1px solid rgba(48, 64, 138, 0.7); border-radius: 0.75rem; }
-  .mod-item.hidden-item { opacity: 0.45; }
-  .mod-item img { width: 60px; height: 60px; object-fit: cover; border-radius: 0.5rem; flex-shrink: 0; }
-</style>
-@endpush
+@section('body_class', 'theme-navy')
 
 @section('content')
 <div class="container py-4" style="max-width: 1140px;">
-  @if(session('toast'))
-    <div class="alert alert-warning alert-dismissible fade show border-0 fw-semibold" style="background: var(--jgl-gold); color: var(--jgl-navy);" role="alert">
-      <i class="bi bi-check-circle-fill me-1"></i> {{ session('toast') }}
-      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-  @endif
+  <x-toast-alert />
 
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom" style="border-color: var(--jgl-border) !important;">
     <div>
       <a href="{{ route('portal') }}" class="text-decoration-none small d-inline-block mb-1" style="color: var(--jgl-silver);">
         <i class="bi bi-arrow-left me-1"></i> Volver al Portal
       </a>
-      <h1 class="h2 mb-0" style="font-family: 'PT Serif', serif; color: var(--jgl-gold);">Panel de Administración</h1>
+      <h1 class="h2 mb-0 font-editorial" style="color: var(--jgl-gold);">Panel de Administración</h1>
     </div>
 
-    <div class="d-flex flex-wrap gap-2 align-items-center">
+    <div class="d-flex flex-wrap gap-2 align-items-center admin-form">
       <select class="form-select form-select-sm" style="width: auto; min-width: 220px;" onchange="window.location.href='/admin/' + this.value">
         @foreach($memorials as $item)
           <option value="{{ $item->slug }}" @selected($item->id === $memorial->id)>
@@ -78,12 +32,18 @@
       <a href="{{ route('memorial.movil', ['slug' => $memorial->slug]) }}" target="_blank" class="btn btn-sm btn-jgl-outline">
         <i class="bi bi-phone me-1"></i> QR Móvil
       </a>
+      <form method="POST" action="{{ route('logout') }}" class="d-inline">
+        @csrf
+        <button type="submit" class="btn btn-sm btn-outline-light" title="Cerrar sesión">
+          <i class="bi bi-box-arrow-right"></i>
+        </button>
+      </form>
     </div>
   </div>
 
   <div class="row g-4">
     <div class="col-lg-7">
-      <div class="panel-card p-4">
+      <div class="panel-card p-4 admin-form">
         <h2 class="h6 text-uppercase fw-bold mb-3" style="color: var(--jgl-gold); letter-spacing: 0.08em;">
           <i class="bi bi-person-vcard me-2"></i>Datos del Homenaje
         </h2>
@@ -190,20 +150,11 @@
           <i class="bi bi-qr-code me-2"></i>Código QR para Invitados
         </h2>
         <div class="d-flex align-items-center gap-3">
-          <img
-            src="https://api.qrserver.com/v1/create-qr-code/?size=280x280&data={{ urlencode($mobileUrl) }}"
-            alt="QR"
-            class="rounded bg-white p-2"
-            style="width: 112px; height: 112px;"
-          />
+          <img src="{{ $qrDataUri }}" alt="QR" class="rounded bg-white p-2" style="width: 112px; height: 112px;" />
           <div style="min-width: 0; flex: 1;">
-            <p class="small mb-2" style="color: var(--jgl-silver); overflow-wrap: anywhere;">{{ $mobileUrl }}</p>
-            <a
-              href="https://api.qrserver.com/v1/create-qr-code/?size=512x512&data={{ urlencode($mobileUrl) }}"
-              target="_blank"
-              class="btn btn-sm btn-jgl-gold"
-            >
-              <i class="bi bi-download me-1"></i> Abrir QR (HD)
+            <p class="small mb-2 qr-url-wrap">{{ $mobileUrl }}</p>
+            <a href="{{ $qrDataUri }}" download="qr-{{ $memorial->slug }}.svg" class="btn btn-sm btn-jgl-gold">
+              <i class="bi bi-download me-1"></i> Descargar QR (SVG)
             </a>
           </div>
         </div>
@@ -269,13 +220,12 @@
   </div>
 </div>
 
-<!-- Modal Nuevo Homenaje -->
 <div class="modal fade" id="newMemorialModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
-    <form class="modal-content panel-card text-white" method="POST" action="{{ route('admin.memorials.store') }}">
+    <form class="modal-content panel-card text-white admin-form" method="POST" action="{{ route('admin.memorials.store') }}">
       @csrf
       <div class="modal-header border-secondary">
-        <h5 class="modal-title" style="font-family: 'PT Serif', serif; color: var(--jgl-gold);">Nuevo Homenaje</h5>
+        <h5 class="modal-title font-editorial" style="color: var(--jgl-gold);">Nuevo Homenaje</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">

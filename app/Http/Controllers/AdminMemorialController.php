@@ -2,17 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreMemorialRequest;
+use App\Http\Requests\UpdateMemorialRequest;
 use App\Models\Memorial;
 use App\Models\MemorialCondolence;
 use App\Models\MemorialPhoto;
+use App\Services\MemorialService;
+use App\Services\QrCodeService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AdminMemorialController extends Controller
 {
+    public function __construct(
+        private readonly MemorialService $memorialService,
+        private readonly QrCodeService $qrCodeService,
+    ) {}
+
     public function index(?string $slug = null): View
     {
         $memorials = Memorial::orderByDesc('is_default')->orderBy('full_name')->get();
@@ -22,74 +29,27 @@ class AdminMemorialController extends Controller
 
         $memorial->load(['photos', 'condolences']);
         $mobileUrl = route('memorial.movil', ['slug' => $memorial->slug]);
+        $qrDataUri = $this->qrCodeService->svgDataUri($mobileUrl);
 
-        return view('admin', compact('memorials', 'memorial', 'mobileUrl'));
+        return view('admin', compact('memorials', 'memorial', 'mobileUrl', 'qrDataUri'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreMemorialRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'full_name' => ['required', 'string', 'max:160'],
-        ]);
-
-        $baseSlug = Str::slug($validated['full_name']) ?: 'homenaje';
-        $slug = $baseSlug;
-        $counter = 2;
-        while (Memorial::where('slug', $slug)->exists()) {
-            $slug = "{$baseSlug}-{$counter}";
-            $counter++;
-        }
-
-        Memorial::query()->update(['is_default' => false]);
-
-        $memorial = Memorial::create([
-            'slug' => $slug,
-            'full_name' => $validated['full_name'],
-            'short_name' => Str::of($validated['full_name'])->explode(' ')->take(2)->implode(' '),
-            'brand_name' => 'Recuerdo Eterno',
-            'funeral_home_name' => 'Memorial San Ángel',
-            'disposition_type' => 'Cremación',
-            'visits' => 1,
-            'is_default' => true,
-        ]);
+        $memorial = $this->memorialService->create($request->validated('full_name'));
 
         return redirect()
             ->route('admin.index', ['slug' => $memorial->slug])
             ->with('toast', 'Nuevo homenaje creado.');
     }
 
-    public function update(Request $request, Memorial $memorial): RedirectResponse
+    public function update(UpdateMemorialRequest $request, Memorial $memorial): RedirectResponse
     {
-        $validated = $request->validate([
-            'full_name' => ['required', 'string', 'max:160'],
-            'short_name' => ['nullable', 'string', 'max:80'],
-            'funeral_home_name' => ['nullable', 'string', 'max:120'],
-            'brand_name' => ['nullable', 'string', 'max:100'],
-            'birth_year' => ['nullable', 'string', 'max:10'],
-            'birth_place' => ['nullable', 'string', 'max:120'],
-            'birth_date' => ['nullable', 'string', 'max:30'],
-            'death_year' => ['nullable', 'string', 'max:10'],
-            'death_place' => ['nullable', 'string', 'max:120'],
-            'death_date' => ['nullable', 'string', 'max:30'],
-            'age_text' => ['nullable', 'string', 'max:40'],
-            'service_title' => ['nullable', 'string', 'max:180'],
-            'service_city' => ['nullable', 'string', 'max:120'],
-            'service_date' => ['nullable', 'string', 'max:30'],
-            'service_time' => ['nullable', 'string', 'max:30'],
-            'disposition_type' => ['nullable', 'string', 'max:80'],
-            'disposition_place' => ['nullable', 'string', 'max:160'],
-            'disposition_date' => ['nullable', 'string', 'max:30'],
-            'short_url_label' => ['nullable', 'string', 'max:160'],
-            'is_default' => ['nullable', 'boolean'],
-        ]);
-
-        $isDefault = $request->boolean('is_default');
-        if ($isDefault) {
-            Memorial::where('id', '!=', $memorial->id)->update(['is_default' => false]);
-        }
-
-        $validated['is_default'] = $isDefault;
-        $memorial->update($validated);
+        $this->memorialService->update(
+            $memorial,
+            $request->validated(),
+            $request->boolean('is_default')
+        );
 
         return redirect()
             ->route('admin.index', ['slug' => $memorial->slug])
